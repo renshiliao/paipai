@@ -24,15 +24,19 @@ const TOOLS = [
     },
   },
   {
-    name: 'dispatch_register', description: '①查册→建单：能力匹配（不匹配如实报「局里无人能办」，不硬凑）',
+    name: 'dispatch_register', description: '①查册→建单：能力匹配（不匹配如实报「局里无人能办」，不硬凑）；路由结论回 route_note，入参 note 原样回显不串台',
     inputSchema: {
       type: 'object',
-      properties: { task: { type: 'string' }, caller: { type: 'string' }, need: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } },
+      properties: {
+        task: { type: 'string' }, caller: { type: 'string' },
+        need: { type: 'array', items: { type: 'string' } },
+        note: { type: 'string', description: '客户原备注（原样回显，不被路由结论覆盖）' },
+      },
       required: ['task'],
     },
   },
   {
-    name: 'dispatch_assign', description: '②派活：出调令（diao-ling/1 + via:mcp）。凭证只收 key_ref，明文 key 拒收（红线）',
+    name: 'dispatch_assign', description: '②派活：出调令（diao-ling/1 + via:mcp）。凭证只收 key_ref，明文 key 拒收（红线）；worker 须在花名册且能力匹配（不硬凑），册外须 force:true 留痕放行',
     inputSchema: {
       type: 'object',
       properties: {
@@ -40,26 +44,30 @@ const TOOLS = [
         tools: { type: 'array', items: { type: 'string' }, description: 'server.tool 形式' },
         key_ref: { type: 'string', description: '如 keyref://key/xxx——只存指针，key 本体不出局' },
         instruction: { type: 'string' },
+        force: { type: 'boolean', description: '逃生口：派册外/能力不匹配的人时显式 true，账行留痕「force 派册外」' },
       },
       required: ['order_id', 'worker'],
     },
   },
   {
-    name: 'dispatch_collect', description: '③收活：必带件（零件「已完成」式=置信度 0 拒收），置信度+证据+结论',
+    name: 'dispatch_collect', description: '③收活：必带件（零件「已完成」式=拒收）；置信度+证据+结论三样必填（缺则拒收回明缺哪项）；已完结再收=幂等回执',
     inputSchema: {
       type: 'object',
       properties: {
         order_id: { type: 'string' }, deliverables: { type: 'array', items: { type: 'string' }, description: '真产物路径/数据' },
         confidence: { type: 'number', description: '0-1' }, evidence: { type: 'string' }, conclusion: { type: 'string' },
       },
-      required: ['order_id', 'deliverables'],
+      required: ['order_id', 'deliverables', 'evidence', 'conclusion'],
     },
   },
   {
-    name: 'dispatch_pitflow', description: '④坑账回流：三杀（杀因/杀根/杀复发）必填，失败 100% 入账',
+    name: 'dispatch_pitflow', description: '④坑账回流：三杀（杀因/杀根/杀复发）必填，失败 100% 入账；reject:true 走拒绝终态（终态不可再流转）',
     inputSchema: {
       type: 'object',
-      properties: { order_id: { type: 'string' }, kill_cause: { type: 'string' }, kill_root: { type: 'string' }, kill_prevent: { type: 'string' }, tag: { type: 'string' } },
+      properties: {
+        order_id: { type: 'string' }, kill_cause: { type: 'string' }, kill_root: { type: 'string' }, kill_prevent: { type: 'string' }, tag: { type: 'string' },
+        reject: { type: 'boolean', description: 'true=拒单进 rejected 终态；缺省 false=回流可再派' },
+      },
       required: ['order_id', 'kill_cause', 'kill_root', 'kill_prevent'],
     },
   },
