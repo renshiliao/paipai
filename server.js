@@ -136,7 +136,13 @@ function main() {
       const line = buf.slice(0, idx).trim();
       buf = buf.slice(idx + 1);
       if (!line) continue;
-      try { handleRpc(JSON.parse(line)); } catch (e) { /* 坏行跳过，fail 不拖垮主循环 */ }
+      let msg;
+      try { msg = JSON.parse(line); } catch (e) {
+        // 坏报文回 -32700（Parse error），不再静默吞——客户端挂死比报错难调十倍
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error——自纠：每行一个合法 JSON-RPC 报文' } });
+        continue;
+      }
+      try { handleRpc(msg); } catch (e) { /* handler 自身异常不拖垮主循环 */ }
     }
   });
   process.stdin.on('end', () => process.exit(0));
