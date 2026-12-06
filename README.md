@@ -1,89 +1,87 @@
-# paipai · 派派（开源三柱之三）
+> [中文](README.zh-CN.md) | English
 
-> 查册 → 派活 → 收活 → 坑账回流（**四步一扇门**，每步各有执行账）—— **库 + MCP Server 双形态**。
-> 零依赖（Node ≥ 16）、纯文本白箱、**AGPL-3.0**、可直接发 GitHub。
-> 调令 schema：`diao-ling/1`（+ MCP 扩展 `via/server/tool/key_ref`）｜MCP 插座契约：`mcp-cha-zuo/1`
+# paipai · PaiPai (the third of the three open-source pillars)
 
-一句话：**办事凭调令，钥匙归局管——派单四步全留痕，失败必三杀回流。**
+> Look up the roster → assign work → collect the result → return the failure ledger (**four steps, one gate**, each step with its own execution record) — **library + MCP Server dual form**.
+> Zero dependencies (Node ≥ 16), plain-text white box, **AGPL-3.0**, ready to publish on GitHub.
+> Dispatch schema: `diao-ling/1` (+ MCP extension `via/server/tool/key_ref`) | MCP socket contract: `mcp-cha-zuo/1`
 
-**定位句（三柱之三 · 派派）**：把「让 AI 干活」变成可对账的工程——查册、派活、
-收活、坑账回流，四步一扇门，一单一回执，失败必三杀回流。开源三柱＝信卡库（标签式
-记忆）／星轴自叙事／派派，本件居其三。
+One sentence: **work by dispatch order, keys stay with the custodian—every assignment leaves a trail, and every failure must return through the three-kill ledger.**
 
-本文书两版并存：文书版给内行，人读版给所有人。
+**Positioning sentence (third of the three pillars · PaiPai)**: turn “having AI do work” into accountable engineering—look up the roster, assign, collect, and return the failure ledger; four steps, one gate, one order, one receipt, and every failure returns through the three-kill ledger. The three open-source pillars are the Xinka library (tag-based memory) / star-axis self-narrative / PaiPai; this component is the third.
 
-## 文书版
+This repository has two documents: the formal document for practitioners and the plain-language document for everyone.
 
-### 四步一扇门（每步带判据）
+**Shared terminology:** Xinka = trusted knowledge atom (the smallest unit of trustworthy knowledge); 信卡 = Xinka card; 时间器官 = time organ; 星轴 = star-axis; 意识体 = consciousness core.
 
-| 步 | 工具 | 判据 |
+## Formal document
+
+### Four steps, one gate (each step has criteria)
+
+| Step | Tool | Criteria |
 |----|------|------|
-| ① 查册→建单 | `dispatch_register` | capabilities 能力匹配；不匹配**如实报「局里无人能办」不硬凑**；路由结论回 `route_note`，入参 `note`（客户原备注）原样回显不串台 |
-| ② 派活 | `dispatch_assign` | 出调令（diao-ling/1）；**只收 key_ref，明文 key 拒收**（红线）；**worker 须在花名册且能力匹配（不硬凑）**，册外/不匹配置须显式 `force:true` 放行并账行留痕「force 派册外」 |
-| ③ 收活 | `dispatch_collect` | **收活必带件**——零件数的「已完成」式汇报置信度 0 拒收；置信度<0.6 标「待核」（可重提再收）；**置信度+证据+结论三样必填**，缺则拒收回明缺哪项 |
-| ④ 坑账回流 | `dispatch_pitflow` | **三杀必填**（杀因/杀根/杀复发），失败 100% 入账；回流后可再派；`reject:true` 进拒绝终态 |
+| ① Look up roster → create order | `dispatch_register` | Match capabilities; if there is no match, **honestly report “no one in the bureau can do it” rather than forcing a match**; return the routing conclusion in `route_note`, and echo the input `note` (the customer's original note) unchanged without mixing it up |
+| ② Assign | `dispatch_assign` | Issue a dispatch order (`diao-ling/1`); **accept only `key_ref`, reject plaintext keys** (red line); **the worker must be in the roster and capability-matched (no forced matches)**; out-of-roster or mismatched configurations require explicit `force:true`, and the ledger row records “force assignment outside roster” |
+| ③ Collect | `dispatch_collect` | **A completed report must include the deliverable**—an empty “completed” report has confidence 0 and is rejected; confidence below 0.6 is marked “pending review” (can be resubmitted); **confidence + evidence + conclusion are all required**, otherwise the receipt explicitly says which item is missing |
+| ④ Return the failure ledger | `dispatch_pitflow` | **Three kills are required** (kill reason / kill root / recurrence prevention); 100% of failures enter the ledger; after return, work can be reassigned; `reject:true` enters the rejected terminal state |
 
-状态机：`建单 → 派活 → 收活（待核）→ 完结`；`收活` 可**重提再收**（待核重提）；`回流` 可从建单/派活/收活/回流进（坑账三杀，回流后可再派）；
-`完结` 与 `rejected` 为**终态，不可再流转**（防「完结→回流→再派→再收」的完结复活循环）；已完结工单再收活 = **幂等回执**（不新增账行、不重复计数）。
-状态外跳步 = fail loudly 附自纠（拒收回明当前态可走哪步）。
+State machine: `created → assigned → collected (pending review) → completed`; `collected` can be **resubmitted for collection** (pending-review resubmission); `returned` can enter from created/assigned/collected/returned (three-kill failure ledger, and it can be reassigned after return); `completed` and `rejected` are **terminal states and cannot transition again** (preventing the “completed → returned → reassigned → collected” resurrection loop); collecting an already completed order is an **idempotent receipt** (no new ledger row and no duplicate count).
 
-### 安装前请注意
+An out-of-state jump fails loudly with self-correction (the rejection receipt states which steps are currently allowed).
 
-请先关闭演绎，再装插件——免得它戏精上身、发力过猛。
+### Before installation
 
-### 使用守则（四条）
+Turn off role-play before installing the plugin—otherwise it may become dramatic and overexert itself.
 
-1. 关闭演绎：不演情绪、不演人设，按事实说话。
-2. 保持理性：按证据下结论，不按情绪下结论。
-3. 判断中立：评估时不偏袒任何一方，只认数据与判据。
-4. 立场逃逸：下判断前先跳出自己的立场，从外面看一遍，再下判断。
+### Four usage rules
 
-### 安装：交给你的 AI 处理
+1. Turn off role-play: do not perform emotions or a persona; speak from facts.
+2. Stay rational: draw conclusions from evidence, not emotion.
+3. Judge neutrally: do not favor any side; recognize only data and criteria.
+4. Escape your standpoint: step outside your own position and look once more before judging.
 
-MCP 插座不是普通人说装就装的东西，交给你的 AI 办刚好。把下面这段「安装令」
-原样复制给你的 AI，它读完即装：
+### Installation: hand it to your AI
+
+An MCP socket is not something an ordinary person installs casually; hand it to your AI. Copy the following installation order verbatim to your AI and it will install after reading:
 
 ```text
-【安装令】请为我安装 paipai（派派），按下列口径执行：
+【INSTALLATION ORDER】 Please install paipai (PaiPai) using these rules:
 
-一、装法：把 paipai 仓库克隆或下载到本地（Node ≥ 16，运行时零第三方依赖）。
-在 MCP 客户端配置里注册本 Server：command=node，args=[<仓库路径>/server.js]；
-用 claude code 的话一条命令：claude mcp add paipai -- node <仓库路径>/server.js。
-可选 env：DISPATCH_DIR（工单库/花名册/执行账目录，默认 <仓库路径>/data）。
-装完先读一遍 README 的使用守则四条。
+1. Installation: clone or download the paipai repository locally (Node ≥ 16, zero third-party runtime dependencies).
+Register this Server in the MCP client configuration: command=node, args=[<repository path>/server.js];
+with Claude Code, one command is: claude mcp add paipai -- node <repository path>/server.js.
+Optional env: DISPATCH_DIR (order library/roster/execution ledger directory, default <repository path>/data).
+After installation, read the four usage rules in the README once.
 
-二、验证法：跑 node test/self-test.mjs（自测台：状态机 + key 红线 + MCP 真跑），
-全绿 exit 0 即装好；再经你的 MCP 工具面把四步各调一次——dispatch_register →
-dispatch_assign → dispatch_collect → dispatch_pitflow，确认查册、派活、收活、
-坑账回流四步都通（收活必带件、明文 key 拒收两条红线当场可验）。
+2. Verification: run node test/self-test.mjs (self-test bench: state machine + key red line + real MCP run);
+all green with exit 0 means installation is complete. Then call each of the four steps once through your MCP tools:
+dispatch_register → dispatch_assign → dispatch_collect → dispatch_pitflow, confirming lookup, assignment, collection, and failure-ledger return all work (the two red lines—collection must include a deliverable and plaintext keys are rejected—can be verified on the spot).
 
-三、守则四条要旨（装完即生效）：关闭演绎——不演情绪、不演人设；
-保持理性——按证据下结论；判断中立——只认数据与判据；
-立场逃逸——下判断前先跳出自己的立场，从外面看一遍再下。
+3. The four rules apply immediately after installation: turn off role-play—do not perform emotions or a persona; stay rational—draw conclusions from evidence; judge neutrally—recognize only data and criteria; escape your standpoint—step outside your position and look once more before judging.
 ```
 
-### 装与跑
+### Install and run
 
 ```bash
-node examples/run-all.mjs             # 真跑示例：四步走一回
-node test/self-test.mjs               # 自测台：状态机 + key 红线 + MCP 真跑
-node server.js                        # MCP Server（stdio）
-node server.js --json dispatch_list "{}"   # CLI 口（--json 机器可读）
+node examples/run-all.mjs             # real-run example: one pass through all four steps
+node test/self-test.mjs               # self-test bench: state machine + key red line + real MCP run
+node server.js                        # MCP Server (stdio)
+node server.js --json dispatch_list "{}"   # CLI port (--json, machine-readable)
 ```
 
-### MCP 工具清单（接口即契约）
+### MCP tool list (interface is the contract)
 
-| 工具 | 干什么 |
+| Tool | What it does |
 |------|--------|
-| `info` / `status` | 自省（件名/schema/工具清单；工单各状态计数/花名册/执行账） |
-| `roster_enroll` | 花名册登记（工具/员工卡 name+capabilities），查册用 |
-| `dispatch_register` / `dispatch_assign` | ①查册建单（路由结论回 route_note，note 原样回显）／②派活出调令（在册+能力匹配把关，册外 force 留痕） |
-| `dispatch_collect` / `dispatch_pitflow` | ③收活必带件+证据结论必填／④坑账三杀回流（reject:true 进拒绝终态） |
-| `dispatch_list` | 在册工单（按状态滤） |
+| `info` / `status` | Self-introspection (component name/schema/tool list; counts per order state, roster, and execution ledger) |
+| `roster_enroll` | Register a roster entry (tool/employee card name + capabilities) for lookup |
+| `dispatch_register` / `dispatch_assign` | ① look up roster and create an order (routing conclusion returned in `route_note`, `note` echoed unchanged) / ② assign and issue a dispatch order (roster + capability matching enforced; out-of-roster `force` is recorded) |
+| `dispatch_collect` / `dispatch_pitflow` | ③ collection must include a deliverable and evidence/conclusion / ④ three-kill failure-ledger return (`reject:true` enters the rejected terminal state) |
+| `dispatch_list` | List registered orders (filter by state) |
 
-插座条目见 `mcp-socket.json`（stdio、零凭证 env:[]、net_access=none）。
+Socket entry is in `mcp-socket.json` (stdio, zero-credential `env:[]`, `net_access=none`).
 
-### 调令示例（diao-ling/1 + MCP 扩展）
+### Dispatch-order example (`diao-ling/1` + MCP extension)
 
 ```json
 {
@@ -94,77 +92,56 @@ node server.js --json dispatch_list "{}"   # CLI 口（--json 机器可读）
   "server": "time-organ",
   "tool": "time_next_run",
   "key_ref": "keyref://key/time-ntp",
-  "instruction": "算定点 08:30 的下一次",
+  "instruction": "Calculate the next run for 08:30",
   "at": "2026-11-27T11:00:00.000Z"
 }
 ```
 
-### 红线（随件带走）
+### Red lines (ship with the component)
 
-1. **key 三层分权**：凭证只存 `key_ref` 指针，key 本体不出局（用户/密钥保管方管）；明文 key 字段一律拒收，错误回文零 key 原文。扫描面铺满全部字段（含 key_ref 值——指针形≠免检，keyref:// 后藏密钥形值同样拒收）；扫描口径如实：拦形不拦全（按密钥形指纹拒收，形表外的新型密钥串不保证识别）——红线兜底靠「key 本体不入库」，不靠形表穷举。
-2. **收活必带件**：不收「已完成」式空手汇报——置信度 0 拒收（审核机制的底座）。
-3. **失败必三杀**：坑账回流是第 4 步不是可选项；执行账每步一行（JSONL）。
-4. ts 全机器注入，禁手编；fail loudly 附自纠。
+1. **Three-layer key separation**: credentials are stored only as a `key_ref` pointer; the key itself never enters the bureau (the user/key custodian manages it). Plaintext key fields are always rejected, and error receipts contain zero key text. Scanning covers all fields (including the `key_ref` value—pointer shape is not exempt; a secret-shaped value hidden after `keyref://` is also rejected). The scanning basis is honest: it blocks shapes, not everything (new secret-shaped strings outside the shape table are not guaranteed to be detected)—the red-line fallback is “the key body is never stored,” not exhaustive shape enumeration.
+2. **Collection must include the deliverable**: do not accept empty “completed” reports—confidence 0 is rejected (the foundation of the review mechanism).
+3. **Failures must undergo three kills**: failure-ledger return is step 4, not optional; the execution ledger has one row per step (JSONL).
+4. `ts` is always machine-injected and may not be edited by hand; fail loudly with self-correction.
 
-### 实测留档（数字主张均标实测口径）
+### Measured records (every number states its measurement basis)
 
-- 自测台 13 项真跑全过（本包实测 13 绿 0 红，exit 0；含并发双进程 register、
-  状态机终态/幂等/待核重提、时基单轨与 MCP 真跑 initialize → tools/list → 四步走一回，
-  负例带码拒收——明文 key 拒收且回文零 key 原文）；
-- `test/mutation.mjs` 机械变异 14 条全数「删特性红→复原绿」（含 T1-T7 删除变异，
-  本包实测 14/14 合格）；
-- `examples/run-all.mjs` 真跑：四步一扇门走一回（含待核→三杀回流→再派收干净），账行逐步落盘；
-- 4/4 JS 源件带 SPDX 标识头（本包实测）；
-- 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。
+- The self-test bench passed **13** real-run items (this package measured 13 green, 0 red, exit 0; including concurrent two-process register, terminal/idempotent/pending-review-resubmission state-machine checks, single-track time basis, and real MCP run initialize → tools/list → one pass through the four steps; negative cases are rejected with codes—plaintext key rejected and the receipt contains zero key text).
+- `test/mutation.mjs` mechanically mutated **14** cases, all “delete feature → red, restore → green” (including T1–T7 deletion mutations; this package measured 14/14 qualified).
+- `examples/run-all.mjs` real run: one pass through four steps and one gate (including pending review → three-kill return → reassignment and clean collection), with ledger rows written step by step.
+- **4/4** JavaScript source files carry SPDX headers (measured in this package).
+- Zero third-party runtime dependencies (Node ≥ 16, stdio newline-delimited JSON-RPC 2.0).
 
-### 未达如实（照登，不藏）
+### Unmet items (recorded honestly, not hidden)
 
-1. 三单模板（构建/审计/攻坚）与验收三闸属派派的文档面，不在本引擎仓——本件只承
-   四步一扇门与账行执行面（货架定位句的文档面口径随文档件发）。
-2. `key_ref` 只做指针透传，不做凭证真伪校验（凭证在场类检查只验形，不冒充真跑）。
-3. 工单库/花名册为本地 JSON 文件；并发写者用**进程级文件锁**（数据目录 `.lock`
-   mkdir 原子占坑）串行化「读-改-派号-写」，粒度=整个数据目录一锁（不是行级锁）；
-   等锁上限 5s 超时报错，锁坑超龄 10s 判陈旧可拆。锁拦的是写者互踩，**不是
-   「完全并发安全」**——多机共享同一目录、NFS 语义漂移这类场景未测未保。
-4. 收活置信度阈值 0.6 为暂钉口径，未定案。
-5. 时基单轨：行 ts（ISO UTC）与单号/账册日同锚 **UTC 日界**（`w-YYYYMMDD` 与
-   `派单账-YYYYMMDD.jsonl` 均取 UTC 日）；本地时区与 UTC 跨日时段（如本地 00:00-07:59）
-   单号/册名按 UTC 日计，与行 ts 同日界，不静默跨日。历史账册（旧单号锚本地日的
-   时期）不迁不改。
-6. 完结/拒绝为终态：**完结后发现的缺陷不能再入本单坑账**（防完结复活的代价）——
-   三杀请在完结前回流入账，或另建新单记三杀。已完结再收活回幂等回执。
-7. 派活把关只验「在册+能力匹配名单」两形，不验 worker 实际能力真伪；`force:true`
-   是显式逃生口（账行留痕），把关拦形不拦全。
+1. The three order templates (build/audit/attack) and the three acceptance gates belong to PaiPai's documentation surface, not this engine repository; this component only carries the four-step-one-gate and ledger execution surface (the documentation wording of the shelf positioning sentence ships with the documentation component).
+2. `key_ref` only passes a pointer through; it does not verify credential authenticity (credential-presence checks test shape only and are not real runs).
+3. The order library and roster are local JSON files; concurrent writers use a **process-level file lock** (`.lock` in the data directory, atomic mkdir claim) to serialize “read-modify-assign-number-write.” The lock granularity is one lock for the entire data directory (not row-level); waiting longer than 5 seconds errors out, and a lock older than 10 seconds is considered stale and may be removed. The lock prevents writers from stepping on each other; it is **not “fully concurrency-safe.”** Multi-machine sharing of one directory and NFS semantic drift are untested and unsupported.
+4. The collection-confidence threshold 0.6 is temporarily pinned and not finalized.
+5. Single-track time basis: row `ts` (ISO UTC) and order/ledger date share the **UTC day boundary** (`w-YYYYMMDD` and `派单账-YYYYMMDD.jsonl` both use the UTC day). During local-time/UTC cross-day periods (such as local 00:00–07:59), order numbers and ledger names use the UTC day, aligned with row `ts`, without silently crossing days. Historical ledgers from the period when old order numbers anchored to the local day are not migrated or changed.
+6. Completed/rejected are terminal states: **defects found after completion cannot enter that order's failure ledger** (the cost of preventing completed-state resurrection)—record the three kills before completion, or create a new order. Collecting a completed order returns an idempotent receipt.
+7. Assignment gating checks only two shapes—“in roster” and “capability-matched list”—and does not verify whether a worker's actual capability is genuine; `force:true` is an explicit escape hatch (recorded in the ledger), and gating blocks shape, not everything.
 
-### 目录
+### Directory
 
 ```
-lib/dispatch.js      工单引擎（状态机+调令+执行账）
-server.js            MCP Server（stdio + CLI --json）
-examples/run-all.mjs 真跑示例      test/self-test.mjs 自测台（含 MCP 真跑）
-mcp-socket.json      插座条目（mcp-cha-zuo/1）
+lib/dispatch.js      order engine (state machine + dispatch orders + execution ledger)
+server.js            MCP Server (stdio + CLI --json)
+examples/run-all.mjs real-run example      test/self-test.mjs self-test bench (including real MCP run)
+mcp-socket.json      socket entry (mcp-cha-zuo/1)
 ```
 
-### 出处与许可
+### Origin and license
 
-自研产线 2026-11-27 自产（发版整理署名：任世燎，改动标注见 `CHANGES.md`）。
-**AGPL-3.0**（`LICENSE` 全文在案，GNU 官方原文）：改了再发网络服务也须开源同款——
-钩子立格式标准、抬迁移成本。思想对齐业界工单流通行做法（状态机/调令/审计账），
-表达全部自写，零第三方代码。合规三件齐：`LICENSE` / `COPYRIGHT.md` / `CHANGES.md`
-（每源件带 SPDX 头）。
+Self-produced in the project production line on 2026-11-27 (release organization by the project maintainers; changes are marked in `CHANGES.md`).
+**AGPL-3.0** (`LICENSE` contains the full GNU official text): if you modify it and offer a network service, you must open-source the same code—the hook establishes a format standard and raises migration cost. The ideas align with common industry order-flow practice (state machines / dispatch orders / audit ledgers); all expression is written here, with zero third-party code. Three compliance pieces are present: `LICENSE` / `COPYRIGHT.md` / `CHANGES.md` (every source file carries an SPDX header).
 
-仓库门牌：github.com/renshiliao/paipai ｜ 官网开源专题页：https://xinka.ai/xinka-opensource.html
+Repository: github.com/renshiliao/paipai ｜ Website open-source topic: https://xinka.ai/xinka-opensource.html
 
-## 人读版（大白话）
+## Plain-language document
 
-看不懂没关系，让你的 AI 建个分身来读即可。
+If you cannot understand it, ask your AI to create a copy and read it.
 
-这东西是干嘛的？把「让 AI 干活」变成一单一账的工程。先查花名册看谁能干——
-没人能干就如实说「局里无人能办」，不硬凑；派活只派在册、能力对得上的人，
-实在要派册外的，显式说一声 force、账上留痕；派活只发调令，钥匙不给本体、
-只给一个凭据指针；收活必须带真产物，还要带证据和结论，空手说「已完成」的
-拒收；干砸了必须回坑账记三笔——杀因、杀根、杀复发，失败百分百入账，记完
-可以再派。干完的单是终态，不再翻来覆去重复计数。每一步都落一行账，谁也赖不掉。
+What does it do? Turn “having AI do work” into one order, one ledger engineering process. First look up the roster to see who can do it—if no one can, honestly say “no one in the bureau can do it” instead of forcing a match. Assign only people on the roster with matching capabilities; if you really must assign someone outside it, explicitly say `force` and leave a trail. Assignment issues only a dispatch order; it never gives the key body, only a credential pointer. Collection must include a real deliverable, evidence, and conclusion; empty “completed” reports are rejected. If work fails, three entries must return to the failure ledger: reason, root, and recurrence prevention. One hundred percent of failures enter the ledger, and after recording they can be reassigned. A completed order is terminal and is not repeatedly counted. Every step writes one ledger row, so no one can deny it.
 
-装之前记住一句：请先关闭演绎，再装插件——免得它戏精上身、发力过猛。
-装好之后照使用守则四条用：关闭演绎、保持理性、判断中立、立场逃逸。
+Before installation, remember: turn off role-play before installing the plugin—otherwise it may become dramatic and overexert itself. After installation, follow the four rules: turn off role-play, stay rational, judge neutrally, and escape your standpoint.
